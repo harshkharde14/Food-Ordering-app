@@ -1,13 +1,23 @@
-import React from "react";
+import React, { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import useOnlineStatus from "../utils/useOnlineStatus";
+import UserContext from "../utils/UserContext";
 
 const BrowseHeader = () => {
+  const OnlineStatus = useOnlineStatus();
+
+  const [btnName, setBtnName] = useState("login");
+
   const navigate = useNavigate();
 
   const handleLogOut = () => {
     localStorage.removeItem("authToken");
     navigate("/");
   };
+
+  const { loggedInUser } = useContext(UserContext);
+
   return (
     <header className="bg-black text-white shadow-md">
       <div className="flex items-center justify-between px-6 py-4">
@@ -23,15 +33,34 @@ const BrowseHeader = () => {
 
         {/* Menu */}
         <div className="flex items-center gap-6">
-          <span className="cursor-pointer hover:text-yellow-400">Home</span>
+          <li> Status:{OnlineStatus ? "🟢 Online" : "🔴 Offline"}</li>
 
-          <span className="cursor-pointer hover:text-yellow-400">About</span>
+          <Link to="/grocery" className="cursor-pointer hover:text-yellow-400">
+            Grocery
+          </Link>
+          <Link to="/browse" className="cursor-pointer hover:text-yellow-400">
+            Home
+          </Link>
+          <Link to="/contact" className="cursor-pointer hover:text-yellow-400">
+            Contact
+          </Link>
+
+          <Link to="/about" className="cursor-pointer hover:text-yellow-400">
+            About
+          </Link>
 
           <button
             className="px-4 py-2 bg-red-500 rounded-lg hover:bg-red-600"
             onClick={handleLogOut}
           >
             Logout
+          </button>
+          <li className="px-4 font-bold">{loggedInUser }</li>
+          <button
+            onClick={() => setBtnName(!btnName)}
+            className="cursor-pointer text-white  hover:text-yellow-400"
+          >
+            {btnName ? "LogOut" : "Login"}
           </button>
         </div>
       </div>

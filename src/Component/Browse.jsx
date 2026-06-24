@@ -1,72 +1,81 @@
 import React, { useEffect, useState } from "react";
+
 import BrowseHeader from "./BrowseHeader";
-import RestaurantCard from "./RestaurantCard";
+import RestaurantCard, { withPromotedLabel } from "./RestaurantCard";
 import resList from "../utils/MockData";
-import Shimmer from "./Shimmer";
-import { Link } from "react-router-dom";
+import useOnlineStatus from "../utils/useOnlineStatus";
 
 const Browse = () => {
-  const [restaurants, setRestaurants] = useState([]);
-  const [filterRestaurants, setFilterRestaurants] = useState([]);
+  const [restaurants, setRestaurants] = useState(resList);
+  const [filteredRestaurants, setFilteredRestaurants] = useState(resList);
   const [searchText, setSearchText] = useState("");
+
+  console.log(restaurants);
+  // Higher Order Component
+  const PromotedRestaurantCard = withPromotedLabel(RestaurantCard);
 
   useEffect(() => {
     fetchData();
   }, []);
 
   const fetchData = async () => {
-    // Abhi MockData use kar rahe hain
-    setRestaurants(resList);
-    setFilterRestaurants(resList);
+    const response = await fetch("https://dummyjson.com/recipes");
+    const json = await response.json();
+    console.log(json);
   };
 
-  useEffect(() => {
-    const filteredData = restaurants.filter((restaurant) =>
-      restaurant.data.name.toLowerCase().includes(searchText.toLowerCase()),
+  //constome hooks
+  const OnlineStatus = useOnlineStatus();
+
+  if (OnlineStatus === false)
+    return (
+      <h1>
+        loosks like you are offline !! please check your internet connections
+      </h1>
     );
-    setFilterRestaurants(filteredData);
-  }, [searchText, restaurants]);
-
-  const handleTopRated = () => {
-    const topRatedRestaurants = restaurants.filter(
-      (restaurant) => restaurant.data.avgRating >= 4,
-    );
-
-    setFilterRestaurants(topRatedRestaurants);
-  };
-
-  if (restaurants.length === 0) {
-    return <Shimmer />;
-  }
 
   return (
     <div>
       <BrowseHeader />
 
-      <div className="flex items-center gap-4 mx-6 my-8">
-        <input
-          className="px-4 py-3 text-xl text-black border-2 rounded-lg"
-          type="text"
-          placeholder="Search Restaurant"
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-        />
-
+      <div className="m-4">
         <button
-          onClick={handleTopRated}
-          className="border-2 bg-gray-600 text-white rounded-2xl px-5 py-2 ml-35 hover:border-red-600 hover:cursor-pointer hover:scale-110 transition-transform duration-300"
+          onClick={() => {
+            const filteredList = restaurants.filter(
+              (restaurant) => restaurant.data.avgRating >= 4,
+            );
+
+            setFilteredRestaurants(filteredList);
+          }}
+          className="px-5 py-2 text-white bg-gray-600 border-2 rounded-2xl hover:scale-105"
         >
           Top Rated Restaurants
         </button>
+
+        <input
+          className="ml-80 px-4 py-2 border text-black border-gray-900 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-70"
+          type="text"
+          placeholder="Search Restaurants"
+          value={searchText}
+          onChange={(e) => {
+            const text = e.target.value;
+            setSearchText(text);
+
+            const filteredList = restaurants.filter((restaurant) =>
+              restaurant.data.name.toLowerCase().includes(text.toLowerCase()),
+            );
+
+            setFilteredRestaurants(filteredList);
+          }}
+        />
       </div>
 
       <div className="flex flex-wrap gap-4">
-        {filterRestaurants.map((restaurant) => (
-          <Link
-            key={restaurant.data.id}
-            to={`/restaurant/${restaurant.data.id}`}
-          >
-            <RestaurantCard
+        {filteredRestaurants.map((restaurant) =>
+          restaurant.data.promoted ? (
+            <PromotedRestaurantCard
+              key={restaurant.data.id}
+              id={restaurant.data.id}
               name={restaurant.data.name}
               cuisine={restaurant.data.cuisines.join(", ")}
               avgRating={restaurant.data.avgRating}
@@ -74,8 +83,19 @@ const Browse = () => {
               deliveryTime={restaurant.data.deliveryTime}
               imageId={restaurant.data.cloudinaryImageId}
             />
-          </Link>
-        ))}
+          ) : (
+            <RestaurantCard
+              key={restaurant.data.id}
+              id={restaurant.data.id}
+              name={restaurant.data.name}
+              cuisine={restaurant.data.cuisines.join(", ")}
+              avgRating={restaurant.data.avgRating}
+              costForTwo={restaurant.data.costForTwoString}
+              deliveryTime={restaurant.data.deliveryTime}
+              imageId={restaurant.data.cloudinaryImageId}
+            />
+          ),
+        )}
       </div>
     </div>
   );
